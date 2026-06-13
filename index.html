@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Today's Matches – Streamed</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --surface2: #f0f0f0;
+      --text: #111111;
+      --text2: #555555;
+      --text3: #888888;
+      --border: #e0e0e0;
+      --accent: #2563eb;
+      --accent-bg: #eff6ff;
+      --accent-text: #1d4ed8;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --live: #dc2626;
+      --live-bg: #fef2f2;
+      --upcoming: #d97706;
+      --upcoming-bg: #fffbeb;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f0f;
+        --surface: #1a1a1a;
+        --surface2: #242424;
+        --text: #f0f0f0;
+        --text2: #aaaaaa;
+        --text3: #666666;
+        --border: #2e2e2e;
+        --accent: #3b82f6;
+        --accent-bg: #1e3a5f;
+        --accent-text: #93c5fd;
+        --success: #4ade80;
+        --success-bg: #14532d;
+        --live: #f87171;
+        --live-bg: #450a0a;
+        --upcoming: #fbbf24;
+        --upcoming-bg: #422006;
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .page { max-width: 1100px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    header {
+      padding: 2rem 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    header h1 i { color: var(--accent); }
+    #date-line { font-size: 0.875rem; color: var(--text2); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    #search-input {
+      font-size: 0.85rem;
+      padding: 8px 14px 8px 34px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      outline: none;
+      width: 200px;
+      transition: border-color 0.15s, width 0.2s;
+    }
+
+    #search-input:focus { border-color: var(--accent); width: 240px; }
+
+    .search-wrap { position: relative; }
+    .search-wrap i {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text3);
+      font-size: 0.8rem;
+      pointer-events: none;
+    }
+
+    #refresh-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      padding: 8px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    #refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+    #refresh-btn.spinning i { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+
+    .stat.live-stat { border-color: var(--live); }
+
+    .stat .label {
+      font-size: 0.78rem;
+      color: var(--text2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .stat .value { font-size: 1.8rem; font-weight: 700; color: var(--text); }
+    .stat.live-stat .value { color: var(--live); }
+
+    /* Live dot pulse */
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--live);
+      display: inline-block;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+      align-items: center;
+    }
+
+    .filter-btn {
+      font-size: 0.82rem;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+    /* Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); border-color: #bbb; }
+    .card.popular { border-color: var(--accent); }
+    .card.live { border-color: var(--live); }
+
+    .card-poster { width: 100%; height: auto; display: block; background: #111; }
+
+    .card-poster-placeholder {
+      width: 100%;
+      height: 110px;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .teams-preview { display: flex; align-items: center; gap: 12px; }
+
+    .preview-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text2);
+      overflow: hidden;
+    }
+
+    .preview-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .preview-vs { font-size: 0.75rem; font-weight: 700; color: var(--text3); }
+
+    .card-body { padding: 0.9rem 1.1rem; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+    .card-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; }
+
+    .cat-badge {
+      font-size: 0.7rem;
+      text-transform: capitalize;
+      padding: 3px 8px;
+      border-radius: 20px;
+      background: var(--surface2);
+      color: var(--text2);
+    }
+
+    .pop-badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    /* Status badges */
+    .status-badge {
+      font-size: 0.7rem;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-live { background: var(--live-bg); color: var(--live); }
+    .status-upcoming { background: var(--upcoming-bg); color: var(--upcoming); }
+    .status-finished { background: var(--surface2); color: var(--text3); }
+
+    .card-title { font-size: 0.88rem; font-weight: 600; color: var(--text); line-height: 1.4; min-height: 36px; }
+
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+
+    .match-time { font-size: 0.75rem; color: var(--text2); display: flex; align-items: center; gap: 5px; }
+    .src-count { font-size: 0.72rem; color: var(--text3); }
+
+    /* Fav star on card */
+    .fav-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--text3);
+      padding: 2px;
+      transition: color 0.15s, transform 0.1s;
+      line-height: 1;
+    }
+
+    .fav-btn:hover { color: #f59e0b; transform: scale(1.15); }
+    .fav-btn.starred { color: #f59e0b; }
+
+    /* States */
+    .state { text-align: center; padding: 4rem 0; color: var(--text2); }
+    .state i { font-size: 2rem; display: block; margin-bottom: 12px; color: var(--text3); }
+    .state p { font-size: 0.9rem; }
+
+    .error-box {
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      text-align: center;
+      color: #be123c;
+      font-size: 0.9rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .error-box { background: #3f1219; border-color: #7f1d2e; color: #fb7185; }
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.75rem;
+      gap: 12px;
+    }
+
+    .modal-title { font-size: 1rem; font-weight: 700; color: var(--text); line-height: 1.4; }
+
+    .modal-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    .modal-fav-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: var(--text3);
+      padding: 4px 8px;
+      transition: color 0.15s, border-color 0.15s;
+      line-height: 1;
+    }
+
+    .modal-fav-btn:hover { color: #f59e0b; border-color: #f59e0b; }
+    .modal-fav-btn.starred { color: #f59e0b; border-color: #f59e0b; }
+
+    .close-btn { background: none; border: none; font-size: 1.1rem; color: var(--text3); cursor: pointer; padding: 2px; }
+    .close-btn:hover { color: var(--text); }
+
+    .modal-poster { width: 100%; height: auto; max-height: 240px; object-fit: contain; border-radius: var(--radius-sm); margin-bottom: 0.75rem; }
+
+    .modal-teams {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 1rem;
+      padding: 1rem;
+      background: var(--surface2);
+      border-radius: var(--radius-sm);
+    }
+
+    .modal-team { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+
+    .modal-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text2);
+      overflow: hidden;
+    }
+
+    .modal-badge img { width: 100%; height: 100%; object-fit: contain; }
+    .modal-team-name { font-size: 0.8rem; font-weight: 600; color: var(--text); text-align: center; }
+    .modal-vs { font-size: 0.9rem; font-weight: 700; color: var(--text3); }
+
+    /* Source tabs */
+    .source-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+
+    .src-tab {
+      font-size: 0.78rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text2);
+      cursor: pointer;
+      text-transform: capitalize;
+      transition: all 0.15s;
+    }
+
+    .src-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Stream items */
+    .stream-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stream-label { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .stream-sub { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+    .quality-pill {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+
+    .q-hd { background: var(--success-bg); color: var(--success); }
+    .q-sd { background: var(--surface2); color: var(--text3); }
+
+    .stream-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+    .watch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: opacity 0.15s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .watch-btn:hover { opacity: 0.85; }
+
+    .embed-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface2);
+      color: var(--text2);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.15s;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .embed-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Embedded player */
+    .embed-player {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: #000;
+      margin-top: 8px;
+      display: block;
+    }
+
+    .stream-loading { text-align: center; padding: 1.5rem; font-size: 0.85rem; color: var(--text2); }
+
+    /* Favorites section */
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text3);
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-wrap { margin-bottom: 1.5rem; }
+
+    /* Sort control */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .sort-label { font-size: 0.78rem; color: var(--text3); white-space: nowrap; }
+
+    .sort-btn {
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text2);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .sort-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .sort-btn.active { background: var(--surface2); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+    /* Embed blocked notice */
+    .embed-blocked {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--text2);
+    }
+
+    .embed-blocked i { color: var(--upcoming); flex-shrink: 0; font-size: 1rem; }
+    .embed-blocked a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .embed-blocked a:hover { text-decoration: underline; }
+
+    /* Back to top */
+    #back-to-top {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    #back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    #back-to-top:hover { opacity: 0.85; }
+
+    /* Flash the live stat when it updates */
+    @keyframes flash-live {
+      0%   { background: var(--live-bg); }
+      50%  { background: color-mix(in srgb, var(--live) 20%, var(--live-bg)); }
+      100% { background: transparent; }
+    }
+
+    .stat-flash { animation: flash-live 0.8s ease-out; }
+
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat .value { font-size: 1.4rem; }
+      header { flex-direction: column; align-items: flex-start; }
+      #search-input { width: 100%; }
+      #search-input:focus { width: 100%; }
+      .search-wrap { flex: 1; }
+      .header-actions { width: 100%; }
+      #back-to-top { bottom: 1.25rem; right: 1.25rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <div>
+      <h1><i class="fa-solid fa-satellite-dish"></i> Today's Matches</h1>
+      <div id="date-line"></div>
+    </div>
+    <div class="header-actions">
+      <div class="search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="search-input" type="text" placeholder="Search matches or teams…" oninput="onSearch()" autocomplete="off">
+      </div>
+      <button id="refresh-btn" onclick="init()">
+        <i class="fa-solid fa-rotate-right"></i> Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="label">Total</div>
+      <div class="value" id="stat-total">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Sports</div>
+      <div class="value" id="stat-sports">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Popular</div>
+      <div class="value" id="stat-popular">—</div>
+    </div>
+    <div class="stat live-stat">
+      <div class="label"><span class="live-dot"></span> Live Now</div>
+      <div class="value" id="stat-live">—</div>
+    </div>
+  </div>
+
+  <div class="filters" id="filters"></div>
+  <div id="content"></div>
+
+</div>
+
+<div id="modal-root"></div>
+<button id="back-to-top" title="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+  <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+<script>
+  const API = 'https://streamed.pk';
+  let allMatches = [];
+  let allSports = [];
+  let activeCategory = 'all';
+  let sortMode = 'default'; // 'default' | 'time' | 'popular' | 'live'
+  let searchQuery = '';
+  let currentModalMatch = null;
+  let favorites = new Set(JSON.parse(localStorage.getItem('fav_matches') || '[]'));
+  let activeEmbedId = null;
+  let liveMatchIds = new Set(); // kept in sync by the 60s poller
+  let livePollTimer = null;
+
+  document.getElementById('date-line').textContent = new Date().toLocaleDateString('en-CA', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  // ── Status helpers ─────────────────────────────────────────
+  // matchStatus uses the live poller set when available, falls back to timestamp heuristic
+  function matchStatus(m) {
+    if (liveMatchIds.size > 0) {
+      if (liveMatchIds.has(m.id)) return 'live';
+      if (m.date > Date.now()) return 'upcoming';
+      return 'finished';
+    }
+    // Heuristic before first poll result
+    const t = m.date;
+    if (t <= Date.now() && Date.now() - t < 3 * 60 * 60 * 1000) return 'live';
+    if (t > Date.now()) return 'upcoming';
+    return 'finished';
+  }
+
+  function statusBadgeHTML(m) {
+    const s = matchStatus(m);
+    if (s === 'live') return `<span class="status-badge status-live"><span class="live-dot"></span> Live</span>`;
+    if (s === 'upcoming') return `<span class="status-badge status-upcoming"><i class="fa-regular fa-clock"></i> Soon</span>`;
+    return `<span class="status-badge status-finished">Finished</span>`;
+  }
+
+  // ── Image helpers ───────────────────────────────────────────
+  function badgeUrl(badge) {
+    return badge ? `${API}/api/images/badge/${badge}.webp` : null;
+  }
+
+  function posterUrl(match) {
+    if (match.poster) return `${API}${match.poster}.webp`;
+    if (match.teams?.home?.badge && match.teams?.away?.badge)
+      return `${API}/api/images/poster/${match.teams.home.badge}/${match.teams.away.badge}.webp`;
+    return null;
+  }
+
+  function initials(name) {
+    return (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  function sportName(id) {
+    const s = allSports.find(s => s.id === id);
+    return s ? s.name : id;
+  }
+
+  // ── Favorites ───────────────────────────────────────────────
+  function saveFavs() {
+    localStorage.setItem('fav_matches', JSON.stringify([...favorites]));
+  }
+
+  function toggleFav(id, event) {
+    event && event.stopPropagation();
+    if (favorites.has(id)) favorites.delete(id);
+    else favorites.add(id);
+    saveFavs();
+    // Update all fav buttons for this id
+    document.querySelectorAll(`.fav-btn[data-id="${id}"], .modal-fav-btn[data-id="${id}"]`).forEach(btn => {
+      btn.classList.toggle('starred', favorites.has(id));
+      btn.title = favorites.has(id) ? 'Remove from favorites' : 'Add to favorites';
+    });
+    renderMatches(); // re-render to update favorites section
+  }
+
+  function favStarHTML(id, cls = 'fav-btn') {
+    const starred = favorites.has(id);
+    return `<button class="${cls}${starred ? ' starred' : ''}" data-id="${id}"
+      title="${starred ? 'Remove from favorites' : 'Add to favorites'}"
+      onclick="toggleFav('${id}', event)">
+      <i class="${starred ? 'fa-solid' : 'fa-regular'} fa-star"></i>
+    </button>`;
+  }
+
+  // ── Live poller ──────────────────────────────────────────────
+  async function pollLive() {
+    try {
+      const res = await fetch(`${API}/api/matches/live`);
+      if (!res.ok) return;
+      const liveMatches = await res.json();
+      const newIds = new Set(liveMatches.map(m => m.id));
+
+      // Check if the count actually changed before touching the DOM
+      const prevCount = liveMatchIds.size;
+      liveMatchIds = newIds;
+      const newCount = newIds.size;
+
+      // Update live stat counter
+      const statEl = document.getElementById('stat-live');
+      if (statEl) {
+        if (newCount !== prevCount) {
+          statEl.textContent = newCount;
+          // Flash the stat card to signal the update
+          const card = statEl.closest('.stat');
+          if (card) {
+            card.classList.remove('stat-flash');
+            void card.offsetWidth; // reflow to restart animation
+            card.classList.add('stat-flash');
+          }
+          // Silently re-render match badges without disrupting scroll position
+          updateCardBadges();
+        }
+      }
+    } catch {
+      // Silent — don't surface poll errors to the user
+    }
+  }
+
+  // Patch only the status badges on visible cards, no full re-render
+  function updateCardBadges() {
+    document.querySelectorAll('.card[onclick]').forEach(card => {
+      const onclickVal = card.getAttribute('onclick') || '';
+      const idMatch = onclickVal.match(/openMatch\('([^']+)'\)/);
+      if (!idMatch) return;
+      const match = allMatches.find(m => m.id === idMatch[1]);
+      if (!match) return;
+      // Update border class
+      card.classList.toggle('live', matchStatus(match) === 'live');
+      // Update status badge inside card-meta
+      const metaEl = card.querySelector('.card-meta');
+      if (metaEl) {
+        const old = metaEl.querySelector('.status-badge');
+        if (old) old.outerHTML = statusBadgeHTML(match);
+      }
+    });
+  }
+
+  // ── Init ────────────────────────────────────────────────────
+  async function init() {
+    // Clear any existing poller before starting fresh
+    if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+
+    const btn = document.getElementById('refresh-btn');
+    btn.classList.add('spinning');
+    document.getElementById('content').innerHTML =
+      `<div class="state"><i class="fa-solid fa-circle-notch fa-spin"></i><p>Fetching today's matches…</p></div>`;
+
+    try {
+      const [sportsRes, matchesRes] = await Promise.all([
+        fetch(`${API}/api/sports`),
+        fetch(`${API}/api/matches/all-today`)
+      ]);
+      if (!sportsRes.ok) throw new Error(`Sports API: HTTP ${sportsRes.status}`);
+      if (!matchesRes.ok) throw new Error(`Matches API: HTTP ${matchesRes.status}`);
+      allSports = await sportsRes.json();
+      allMatches = await matchesRes.json();
+      // Kick off live poll immediately, then every 60s
+      await pollLive();
+      livePollTimer = setInterval(pollLive, 60_000);
+      renderStats();
+      renderFilters();
+      renderMatches();
+    } catch (e) {
+      document.getElementById('content').innerHTML = `
+        <div class="error-box">
+          <i class="fa-solid fa-triangle-exclamation" style="font-size:1.3rem;display:block;margin-bottom:8px;"></i>
+          Could not load data. The API may be temporarily unavailable.<br>
+          <small style="opacity:0.7">${e.message}</small>
+        </div>`;
+    }
+    btn.classList.remove('spinning');
+  }
+
+  // ── Stats ────────────────────────────────────────────────────
+  function renderStats() {
+    document.getElementById('stat-total').textContent = allMatches.length;
+    document.getElementById('stat-sports').textContent = new Set(allMatches.map(m => m.category)).size;
+    document.getElementById('stat-popular').textContent = allMatches.filter(m => m.popular).length;
+    document.getElementById('stat-live').textContent = allMatches.filter(m => matchStatus(m) === 'live').length;
+  }
+
+  // ── Filters ──────────────────────────────────────────────────
+  function renderFilters() {
+    const presentCats = new Set(allMatches.map(m => m.category));
+    let html = `<button class="filter-btn${activeCategory === 'all' ? ' active' : ''}" onclick="setFilter('all', this)">All</button>`;
+    if (favorites.size > 0) {
+      html += `<button class="filter-btn${activeCategory === 'favorites' ? ' active' : ''}" onclick="setFilter('favorites', this)"><i class="fa-solid fa-star" style="color:#f59e0b;font-size:0.75em"></i> Saved</button>`;
+    }
+    allSports
+      .filter(s => presentCats.has(s.id))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(s => {
+        html += `<button class="filter-btn${activeCategory === s.id ? ' active' : ''}" onclick="setFilter('${s.id}', this)">${s.name}</button>`;
+      });
+    document.getElementById('filters').innerHTML = html;
+  }
+
+  function setFilter(cat, btn) {
+    activeCategory = cat;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMatches();
+  }
+
+  // ── Sort ─────────────────────────────────────────────────────
+  const SORTS = [
+    { id: 'default', label: 'Default' },
+    { id: 'time',    label: 'By time' },
+    { id: 'popular', label: 'Popular first' },
+    { id: 'live',    label: 'Live first' },
+  ];
+
+  function renderToolbar() {
+    const html = `<div class="toolbar">
+      <span class="sort-label">Sort:</span>
+      ${SORTS.map(s => `<button class="sort-btn${sortMode === s.id ? ' active' : ''}" onclick="setSort('${s.id}')">${s.label}</button>`).join('')}
+    </div>`;
+    // Insert toolbar just before #content, only once
+    let tb = document.getElementById('sort-toolbar');
+    if (!tb) {
+      tb = document.createElement('div');
+      tb.id = 'sort-toolbar';
+      document.getElementById('content').insertAdjacentElement('beforebegin', tb);
+    }
+    tb.innerHTML = html;
+  }
+
+  function setSort(mode) {
+    sortMode = mode;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.sort-btn').forEach(b => {
+      if (b.textContent.trim() === SORTS.find(s => s.id === mode)?.label) b.classList.add('active');
+    });
+    renderMatches();
+  }
+
+  function sortList(list) {
+    const statusOrder = { live: 0, upcoming: 1, finished: 2 };
+    const copy = [...list];
+    if (sortMode === 'time') {
+      copy.sort((a, b) => a.date - b.date);
+    } else if (sortMode === 'popular') {
+      copy.sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.date - b.date);
+    } else if (sortMode === 'live') {
+      copy.sort((a, b) => statusOrder[matchStatus(a)] - statusOrder[matchStatus(b)] || a.date - b.date);
+    }
+    return copy;
+  }
+
+  // ── Search ───────────────────────────────────────────────────
+  function onSearch() {
+    searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+    renderMatches();
+  }
+
+  function matchesSearch(m) {
+    if (!searchQuery) return true;
+    const haystack = [m.title, m.teams?.home?.name, m.teams?.away?.name].filter(Boolean).join(' ').toLowerCase();
+    return haystack.includes(searchQuery);
+  }
+
+  // ── Filtered list ────────────────────────────────────────────
+  function getFilteredList() {
+    return allMatches.filter(m => {
+      const catOk = activeCategory === 'all' ||
+        (activeCategory === 'favorites' ? favorites.has(m.id) : m.category === activeCategory);
+      return catOk && matchesSearch(m);
+    });
+  }
+
+  // ── Render matches ───────────────────────────────────────────
+  function renderMatches() {
+    renderToolbar();
+    const list = sortList(getFilteredList());
+    const content = document.getElementById('content');
+
+    if (!list.length) {
+      content.innerHTML = `<div class="state"><i class="fa-regular fa-calendar-xmark"></i><p>No matches found.</p></div>`;
+      return;
+    }
+
+    // Split into favorites and rest (only when not in favorites filter)
+    const favs = list.filter(m => favorites.has(m.id));
+    const rest = list.filter(m => !favorites.has(m.id));
+
+    let html = '';
+
+    if (favs.length && activeCategory !== 'favorites') {
+      html += `<div class="section-wrap">
+        <div class="section-label"><i class="fa-solid fa-star" style="color:#f59e0b"></i> Saved Matches</div>
+        <div class="grid">${favs.map(cardHTML).join('')}</div>
+      </div>`;
+    }
+
+    if (rest.length) {
+      if (favs.length && activeCategory !== 'favorites') {
+        html += `<div class="section-wrap">
+          <div class="section-label">All Matches</div>
+          <div class="grid">${rest.map(cardHTML).join('')}</div>
+        </div>`;
+      } else {
+        html += `<div class="grid">${list.map(cardHTML).join('')}</div>`;
+      }
+    }
+
+    content.innerHTML = html;
+  }
+
+  // ── Badge img helper (no inline onerror injection) ───────────
+  function badgeImgOrInitials(badge, name, wrapClass) {
+    // Return a wrapper div; image errors are handled by a delegated listener
+    const url = badgeUrl(badge);
+    const inits = initials(name);
+    if (url) {
+      return `<div class="${wrapClass}" data-initials="${inits}">
+        <img src="${url}" alt="${escAttr(name)}" data-badge-img>
+      </div>`;
+    }
+    return `<div class="${wrapClass}">${inits}</div>`;
+  }
+
+  function escAttr(s) { return (s || '').replace(/"/g, '&quot;'); }
+
+  // delegated image error handler — no onerror="" attributes
+  document.addEventListener('error', function(e) {
+    const img = e.target;
+    if (!img.dataset.badgeImg) return;
+    const wrap = img.closest('[data-initials]');
+    if (wrap) {
+      img.remove();
+      wrap.textContent = wrap.dataset.initials || '?';
+    } else {
+      img.remove();
+    }
+  }, true);
+
+  // ── Card HTML ────────────────────────────────────────────────
+  function cardHTML(m) {
+    const time = new Date(m.date).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
+    const pUrl = posterUrl(m);
+    const isLive = matchStatus(m) === 'live';
+
+    let topHtml;
+    if (pUrl) {
+      topHtml = `<img class="card-poster" src="${pUrl}" alt="${escAttr(m.title)}" data-badge-img>`;
+    } else {
+      topHtml = teamsPreviewHTML(m);
+    }
+
+    return `
+      <div class="card${m.popular ? ' popular' : ''}${isLive ? ' live' : ''}" onclick="openMatch('${m.id}')">
+        ${topHtml}
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="cat-badge">${sportName(m.category)}</span>
+            <div style="display:flex;gap:4px;align-items:center">
+              ${statusBadgeHTML(m)}
+              ${m.popular ? '<span class="pop-badge">★ Popular</span>' : ''}
+            </div>
+          </div>
+          <div class="card-title">${m.title}</div>
+          <div class="card-footer">
+            <span class="match-time"><i class="fa-regular fa-clock"></i> ${time}</span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="src-count">${m.sources?.length || 0} src</span>
+              ${favStarHTML(m.id)}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function teamsPreviewHTML(m) {
+    if (!m.teams || (!m.teams.home && !m.teams.away)) {
+      return `<div class="card-poster-placeholder">
+        <div class="teams-preview">
+          <div class="preview-badge"><i class="fa-solid fa-shield-halved"></i></div>
+        </div>
+      </div>`;
+    }
+    const home = m.teams.home;
+    const away = m.teams.away;
+    return `<div class="card-poster-placeholder">
+      <div class="teams-preview">
+        ${badgeImgOrInitials(home?.badge, home?.name, 'preview-badge')}
+        <div class="preview-vs">VS</div>
+        ${badgeImgOrInitials(away?.badge, away?.name, 'preview-badge')}
+      </div>
+    </div>`;
+  }
+
+  // ── Modal ─────────────────────────────────────────────────────
+  function openMatch(matchId) {
+    const match = allMatches.find(m => m.id === matchId);
+    if (!match || !match.sources?.length) return;
+    currentModalMatch = match;
+    activeEmbedId = null;
+    renderModal(match, 0);
+    loadStreams(match.sources[0].source, match.sources[0].id);
+  }
+
+  function renderModal(match, activeIdx) {
+    const tabs = match.sources.map((s, i) =>
+      `<button class="src-tab${i === activeIdx ? ' active' : ''}" onclick="switchSource(${i}, this)">${s.source}</button>`
+    ).join('');
+
+    const pUrl = posterUrl(match);
+    const hasTeams = match.teams && (match.teams.home || match.teams.away);
+
+    let visualHtml = '';
+    if (pUrl) {
+      visualHtml = `<img class="modal-poster" src="${pUrl}" alt="${escAttr(match.title)}" data-badge-img>`;
+    }
+    if (hasTeams) {
+      const home = match.teams.home;
+      const away = match.teams.away;
+      visualHtml += `<div class="modal-teams">
+        <div class="modal-team">
+          ${badgeImgOrInitials(home?.badge, home?.name, 'modal-badge')}
+          <div class="modal-team-name">${home?.name || '—'}</div>
+        </div>
+        <div class="modal-vs">VS</div>
+        <div class="modal-team">
+          ${badgeImgOrInitials(away?.badge, away?.name, 'modal-badge')}
+          <div class="modal-team-name">${away?.name || '—'}</div>
+        </div>
+      </div>`;
+    }
+
+    document.getElementById('modal-root').innerHTML = `
+      <div class="modal-overlay" id="overlay" onclick="if(event.target.id==='overlay') closeModal()">
+        <div class="modal">
+          <div class="modal-head">
+            <div class="modal-title">${match.title}</div>
+            <div class="modal-head-actions">
+              ${favStarHTML(match.id, 'modal-fav-btn')}
+              <button class="close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+          ${visualHtml}
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:8px">
+            <div class="source-tabs" style="margin-bottom:0">${tabs}</div>
+            ${statusBadgeHTML(match)}
+          </div>
+          <div id="stream-list"><div class="stream-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading streams…</div></div>
+        </div>
+      </div>`;
+  }
+
+  async function loadStreams(source, id) {
+    const el = document.getElementById('stream-list');
+    if (!el) return;
+    try {
+      const res = await fetch(`${API}/api/stream/${source}/${id}`);
+      const streams = await res.json();
+      if (!streams.length) {
+        el.innerHTML = `<p style="text-align:center;font-size:0.85rem;color:var(--text2);padding:1rem;">No streams available for this source.</p>`;
+        return;
+      }
+      el.innerHTML = streams.map(s => streamItemHTML(s, source)).join('');
+    } catch {
+      el.innerHTML = `<p style="text-align:center;font-size:0.85rem;color:#be123c;padding:1rem;">Failed to load streams.</p>`;
+    }
+  }
+
+  function qualityPill(s) {
+    if (s.hd) return `<span class="quality-pill q-hd">HD</span>`;
+    return `<span class="quality-pill q-sd">SD</span>`;
+  }
+
+  function streamItemHTML(s, source) {
+    const streamKey = `${source}_${s.streamNo}`;
+    return `<div class="stream-item" id="stream-${streamKey}">
+      <div>
+        <div class="stream-label">${s.language || 'Unknown'} ${qualityPill(s)}</div>
+        <div class="stream-sub">Stream #${s.streamNo} · ${source}</div>
+      </div>
+      <div class="stream-actions">
+        <button class="embed-btn" onclick="toggleEmbed('${streamKey}', '${escAttr(s.embedUrl)}')">
+          <i class="fa-solid fa-tv"></i> Embed
+        </button>
+        <a class="watch-btn" href="${s.embedUrl}" target="_blank" rel="noopener">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> Open
+        </a>
+      </div>
+    </div>
+    <div id="embed-${streamKey}" style="display:none">
+      <iframe class="embed-player" allowfullscreen allow="autoplay; fullscreen"></iframe>
+    </div>`;
+  }
+
+  function toggleEmbed(key, url) {
+    // Close any other open embed
+    if (activeEmbedId && activeEmbedId !== key) {
+      const prev = document.getElementById(`embed-${activeEmbedId}`);
+      if (prev) {
+        prev.style.display = 'none';
+        const iframe = prev.querySelector('iframe');
+        if (iframe) iframe.src = '';
+      }
+    }
+
+    const wrap = document.getElementById(`embed-${key}`);
+    if (!wrap) return;
+
+    if (wrap.style.display === 'none') {
+      wrap.style.display = 'block';
+      activeEmbedId = key;
+
+      const iframe = wrap.querySelector('iframe');
+      const blocked = wrap.querySelector('.embed-blocked');
+
+      // Hide any previous blocked notice and reset iframe
+      if (blocked) blocked.remove();
+      if (iframe) {
+        iframe.style.display = 'block';
+        iframe.src = '';
+
+        // Give the iframe a moment to load, then check if it's blank/blocked.
+        // Most X-Frame-Options blocks fire the load event immediately with an empty document.
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          showEmbedBlocked(wrap, iframe, url);
+        }, 5000); // 5s timeout — if no real content loads, assume blocked
+
+        iframe.onload = () => {
+          if (settled) return;
+          // Try to access contentDocument — will throw if cross-origin blocked
+          try {
+            const doc = iframe.contentDocument || iframe.contentWindow?.document;
+            // If it loaded but the document is empty/about:blank, it was blocked
+            if (doc && (doc.URL === 'about:blank' || doc.body?.innerHTML?.trim() === '')) {
+              settled = true;
+              clearTimeout(timer);
+              showEmbedBlocked(wrap, iframe, url);
+            } else {
+              // Looks like real content loaded fine
+              settled = true;
+              clearTimeout(timer);
+            }
+          } catch {
+            // Cross-origin access denied = content loaded (not blocked by X-Frame-Options at network level)
+            settled = true;
+            clearTimeout(timer);
+          }
+        };
+
+        iframe.src = url;
+      }
+    } else {
+      wrap.style.display = 'none';
+      const iframe = wrap.querySelector('iframe');
+      if (iframe) { iframe.src = ''; iframe.onload = null; }
+      activeEmbedId = null;
+    }
+  }
+
+  function showEmbedBlocked(wrap, iframe, url) {
+    iframe.style.display = 'none';
+    iframe.src = '';
+    const notice = document.createElement('div');
+    notice.className = 'embed-blocked';
+    notice.innerHTML = `
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <span>This stream doesn't support embedding. <a href="${url}" target="_blank" rel="noopener">Open in new tab instead →</a></span>`;
+    wrap.appendChild(notice);
+  }
+
+  function switchSource(idx, btn) {
+    if (!currentModalMatch) return;
+    const s = currentModalMatch.sources[idx];
+    if (!s) return;
+    activeEmbedId = null;
+    document.querySelectorAll('.src-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('stream-list').innerHTML =
+      `<div class="stream-loading"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading streams…</div>`;
+    loadStreams(s.source, s.id);
+  }
+
+  function closeModal() {
+    document.getElementById('modal-root').innerHTML = '';
+    currentModalMatch = null;
+    activeEmbedId = null;
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  // ── Back to top ──────────────────────────────────────────────
+  const backToTop = document.getElementById('back-to-top');
+  window.addEventListener('scroll', () => {
+    backToTop.classList.toggle('visible', window.scrollY > 400);
+  }, { passive: true });
+
+  init();
+</script>
+</body>
+</html>
